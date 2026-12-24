@@ -6,6 +6,9 @@
 #include <boost/version.hpp>
 #include <string>
 #include <expected>
+#include "meteortrack/VideoReader.hpp"
+#include <chrono>
+
 
 const cv::Scalar colorBlack(0,0,0);
 const cv::Scalar colorWhite(255,255,255);
@@ -76,16 +79,35 @@ int main()
     std::cout << "Boost version: " << BOOST_LIB_VERSION <<'\n';
     
 
-    auto loadedImage = loadImage("data/meteor.jpg");
-    if (!loadedImage.has_value()){
-        std::cerr << loadedImage.error();
-        return 1; 
-    }
-    cv::Mat image2 = loadedImage.value();
-    showImageInfo(image2);
-    showBrightnessInfo(image2);
-    auto mask = createBrightnessMask(image2);
-    std::cout <<"Number of pixels brighter than threshold: " << cv::countNonZero(mask) << std::endl;
+    VideoReader reader;
+    auto result = reader.open("data/meteor.mp4");
+    if (!result){
+        std::cerr << (result.error());
+        return 1;
+       }
+
+    std::cout << "FPS: "<< reader.getFPS() << '\n';
+    std::cout << "size in px: "<< reader.getWidth() <<"x"<< reader.getHeight() << '\n';
     
-    return saveImage(mask, "output/mask");
+    cv::Mat frame;
+
+    auto start = std::chrono::steady_clock::now();
+
+    while (reader.read(frame)){
+
+    }
+    auto end = std::chrono::steady_clock::now();
+    double elapsedTime = std::chrono::duration<double>(end - start).count();
+    auto frameCount = reader.getFrameCount();
+    auto frameIndex = reader.getFrameIndex();
+    
+    double processingSpeed = 0;
+    if (elapsedTime > 0.0){
+        processingSpeed = frameIndex / elapsedTime;
+    } 
+    std::cout << "Elapsed time: " <<elapsedTime <<"s"<<'\n';
+    std::cout << "Frames Declared: " <<frameCount <<'\n';
+    std::cout << "Frames processed: " <<frameIndex <<'\n';
+    std::cout << "Processing speed: " <<processingSpeed <<"frames/s" << '\n';
+
 }
