@@ -8,7 +8,7 @@
 #include <expected>
 #include "meteortrack/VideoReader.hpp"
 #include <chrono>
-
+#include "meteortrack/MotionDetector.hpp"
 
 const cv::Scalar colorBlack(0,0,0);
 const cv::Scalar colorWhite(255,255,255);
@@ -90,11 +90,25 @@ int main()
     std::cout << "size in px: "<< reader.getWidth() <<"x"<< reader.getHeight() << '\n';
     
     cv::Mat frame;
+    MotionDetector detector(25.0);
 
     auto start = std::chrono::steady_clock::now();
-
+    int savedFrames = 0;
     while (reader.read(frame)){
+        
+        cv::Mat mask = detector.process(frame);
+        const int activePixels = cv::countNonZero(mask);
+        if (activePixels>100 && savedFrames<10){
 
+           auto index = reader.getFrameIndex();
+           std::cout << "Frame no. "<< index << " has shown change in brightness. \n";
+           std::cout <<  activePixels <<" pixels have changed. \n";
+           std::string name = "output/mask_" + std::to_string(index);
+           saveImage(mask, name);
+           std::string frameName = "output/frame_" + std::to_string(index);
+           saveImage(frame, frameName);
+           savedFrames++;
+        }
     }
     auto end = std::chrono::steady_clock::now();
     double elapsedTime = std::chrono::duration<double>(end - start).count();

@@ -13,6 +13,7 @@ find_package(Boost CONFIG REQUIRED)
 add_executable(MeteorTrack
     src/main.cpp
     src/VideoReader.cpp
+    src/MotionDetector.cpp
 )
 
 target_include_directories(MeteorTrack PRIVATE
