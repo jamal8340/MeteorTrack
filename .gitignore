@@ -1,0 +1,8 @@
+build/
+build-ucrt/
+out/
+.vscode/
+.vs/
+data/
+output/
+test.png
