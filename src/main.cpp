@@ -100,70 +100,25 @@ int main()
 
     auto start = std::chrono::steady_clock::now();
     int savedFrames = 0;
+
+    constexpr std::size_t maxCandidatesPerFrame = 10;
+    std::size_t rejectedFrames = 0;
+
     while (reader.read(frame)){
         
         cv::Mat mask = detector.process(frame);
         auto candidates = candidateDetector.detect(mask);
-
-
-            const auto frameNo = reader.getFrameIndex();
-
-            if (
-                frameNo == 4493 ||
-                frameNo == 4528 ||
-                frameNo == 4610 ||
-                frameNo == 4680 ||
-                frameNo == 4736 ||
-                frameNo == 4790
-            )
-            {
-                cv::Mat annotatedFrame = frame.clone();
-
-                for (const auto& candidate : candidates)
-                {
-                    cv::rectangle(
-                        annotatedFrame,
-                        candidate.boundingBox,
-                        colorGreen,
-                        2
-                    );
-
-                    cv::Point center = candidate.centroid;
-
-                    cv::circle(
-                        annotatedFrame,
-                        center,
-                        3,
-                        colorRed,
-                        -1
-                    );
-                }
-
-                std::string index = std::to_string(frameNo);
-
-                saveImage(
-                    annotatedFrame,
-                    "output/debug_frame_" + index
-                );
-
-                saveImage(
-                    mask,
-                    "output/debug_mask_" + index
-                );
-
-                std::cout << "Saved debug frame: "
-                        << frameNo
-                        << ", candidates: "
-                        << candidates.size()
-                        << '\n';
-            }
-
-
+        if (candidates.size() > maxCandidatesPerFrame){
+            std::cout << "Frame " << reader.getFrameIndex()
+          << " skipped: too many candidates.\n";
+            rejectedFrames++;
+            continue;
+        }
         auto idx = std::to_string(reader.getFrameIndex());
-        std::cout << "frame: "<< idx << " candidates: " << candidates.size() << '\n';
+        
         if (!candidates.empty() && savedFrames<10){
+            std::cout << "frame: "<< idx << " candidates: " << candidates.size() << '\n';
             cv::Mat frameCopy = frame.clone();
-            
             for(const auto& candidate : candidates){
                     cv::rectangle(frameCopy, candidate.boundingBox,colorGreen, 2 );
                     cv::Point C(candidate.centroid);
@@ -196,9 +151,17 @@ int main()
         processingSpeed = frameIndex / elapsedTime;
     } 
 
+    double rejectedPercentage = 0.0;
+
+    if (frameIndex > 0)
+    {
+        rejectedPercentage = 100.0 * rejectedFrames / frameIndex;
+    }
     std::cout << "Elapsed time: " <<elapsedTime <<"s"<<'\n';
     std::cout << "Frames Declared: " <<frameCount <<'\n';
     std::cout << "Frames processed: " <<frameIndex <<'\n';
+    std::cout << "Rejected frames: " << rejectedFrames
+            << " (" << rejectedPercentage << "%)\n";
     std::cout << "Processing speed: " <<processingSpeed <<"frames/s" << '\n';
 
 }
