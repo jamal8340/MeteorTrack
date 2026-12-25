@@ -14,6 +14,7 @@ add_executable(MeteorTrack
     src/main.cpp
     src/VideoReader.cpp
     src/MotionDetector.cpp
+    src/CandidateDetector.cpp
 )
 
 target_include_directories(MeteorTrack PRIVATE

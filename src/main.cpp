@@ -9,10 +9,13 @@
 #include "meteortrack/VideoReader.hpp"
 #include <chrono>
 #include "meteortrack/MotionDetector.hpp"
+#include "meteortrack/CandidateDetector.hpp"
 
 const cv::Scalar colorBlack(0,0,0);
 const cv::Scalar colorWhite(255,255,255);
-
+const cv::Scalar colorBlue(255,0,0);
+const cv::Scalar colorGreen(0,255,0);
+const cv::Scalar colorRed(0,0,255);
 void drawLine(
     cv::Mat& image,
     const cv::Point& pointStart,
@@ -71,6 +74,8 @@ cv::Mat createBrightnessMask(
     cv::threshold(image, mask, threshold,255,cv::THRESH_BINARY);
     return mask;
 }
+
+
 int main()
 {
     std::cout << "MeteorTrack v0.1\n";
@@ -91,25 +96,96 @@ int main()
     
     cv::Mat frame;
     MotionDetector detector(25.0);
+    CandidateDetector candidateDetector(20);
 
     auto start = std::chrono::steady_clock::now();
     int savedFrames = 0;
     while (reader.read(frame)){
         
         cv::Mat mask = detector.process(frame);
-        const int activePixels = cv::countNonZero(mask);
-        if (activePixels>100 && savedFrames<10){
+        auto candidates = candidateDetector.detect(mask);
 
-           auto index = reader.getFrameIndex();
-           std::cout << "Frame no. "<< index << " has shown change in brightness. \n";
-           std::cout <<  activePixels <<" pixels have changed. \n";
-           std::string name = "output/mask_" + std::to_string(index);
-           saveImage(mask, name);
-           std::string frameName = "output/frame_" + std::to_string(index);
-           saveImage(frame, frameName);
-           savedFrames++;
+
+            const auto frameNo = reader.getFrameIndex();
+
+            if (
+                frameNo == 4493 ||
+                frameNo == 4528 ||
+                frameNo == 4610 ||
+                frameNo == 4680 ||
+                frameNo == 4736 ||
+                frameNo == 4790
+            )
+            {
+                cv::Mat annotatedFrame = frame.clone();
+
+                for (const auto& candidate : candidates)
+                {
+                    cv::rectangle(
+                        annotatedFrame,
+                        candidate.boundingBox,
+                        colorGreen,
+                        2
+                    );
+
+                    cv::Point center = candidate.centroid;
+
+                    cv::circle(
+                        annotatedFrame,
+                        center,
+                        3,
+                        colorRed,
+                        -1
+                    );
+                }
+
+                std::string index = std::to_string(frameNo);
+
+                saveImage(
+                    annotatedFrame,
+                    "output/debug_frame_" + index
+                );
+
+                saveImage(
+                    mask,
+                    "output/debug_mask_" + index
+                );
+
+                std::cout << "Saved debug frame: "
+                        << frameNo
+                        << ", candidates: "
+                        << candidates.size()
+                        << '\n';
+            }
+
+
+        auto idx = std::to_string(reader.getFrameIndex());
+        std::cout << "frame: "<< idx << " candidates: " << candidates.size() << '\n';
+        if (!candidates.empty() && savedFrames<10){
+            cv::Mat frameCopy = frame.clone();
+            
+            for(const auto& candidate : candidates){
+                    cv::rectangle(frameCopy, candidate.boundingBox,colorGreen, 2 );
+                    cv::Point C(candidate.centroid);
+                    cv::circle(frameCopy, C, 3 ,colorRed, -1);
+                    std::cout << "Area of candidate: " << candidate.area << " px^2\n";
+            }
+
+            std::string name;
+            
+            name = "output/frame_cand_" + idx;
+            saveImage(frameCopy,name);
+            name = "output/mask_cand_" + idx;
+            saveImage(mask,name);
+
+            savedFrames++;
+
         }
     }
+
+
+
+
     auto end = std::chrono::steady_clock::now();
     double elapsedTime = std::chrono::duration<double>(end - start).count();
     auto frameCount = reader.getFrameCount();
@@ -119,6 +195,7 @@ int main()
     if (elapsedTime > 0.0){
         processingSpeed = frameIndex / elapsedTime;
     } 
+
     std::cout << "Elapsed time: " <<elapsedTime <<"s"<<'\n';
     std::cout << "Frames Declared: " <<frameCount <<'\n';
     std::cout << "Frames processed: " <<frameIndex <<'\n';
