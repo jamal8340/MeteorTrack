@@ -10,6 +10,7 @@
 #include <chrono>
 #include "meteortrack/MotionDetector.hpp"
 #include "meteortrack/CandidateDetector.hpp"
+#include <ranges>
 
 const cv::Scalar colorBlack(0,0,0);
 const cv::Scalar colorWhite(255,255,255);
@@ -76,6 +77,24 @@ cv::Mat createBrightnessMask(
 }
 
 
+void drawRotatedRectangle(
+    cv::Mat& image,
+    const cv::RotatedRect& rect,
+    cv::Scalar color = colorGreen,
+    int thickness = 2
+){
+    cv::Point2f vertices[4];
+    rect.points(vertices);
+    for (int i = 0; i < 4; ++i)
+        {
+            cv::Point start = vertices[i];
+            cv::Point end = vertices[(i + 1) % 4];
+
+            drawLine(image, start, end, color, thickness);
+        }
+
+};
+
 int main()
 {
     std::cout << "MeteorTrack v0.1\n";
@@ -116,15 +135,25 @@ int main()
         }
         auto idx = std::to_string(reader.getFrameIndex());
         
-        if (!candidates.empty() && savedFrames<10){
-            std::cout << "frame: "<< idx << " candidates: " << candidates.size() << '\n';
+        auto filteredCandidates = candidates | std::views::filter(
+            [](const Candidate& candidate){
+                return candidate.elongation >= 2.5;
+            }
+        );
+
+        if (!filteredCandidates.empty() && savedFrames<10){
+            std::cout << "frame: "<< idx << " candidates: " << std::ranges::distance(filteredCandidates) << '\n';
             cv::Mat frameCopy = frame.clone();
-            for(const auto& candidate : candidates){
-                    cv::rectangle(frameCopy, candidate.boundingBox,colorGreen, 2 );
+            for(const auto& candidate : filteredCandidates){
+                    drawRotatedRectangle(frameCopy, candidate.rotatedBox ,colorGreen, 2);
                     cv::Point C(candidate.centroid);
                     cv::circle(frameCopy, C, 3 ,colorRed, -1);
                     std::cout << "Area of candidate: " << candidate.area << " px^2\n";
-            }
+                    std::cout << "Minor axix: " << candidate.minorAxis << " px\n";
+                    std::cout << "Major axix: " << candidate.majorAxis << " px\n";
+                    std::cout << "Elongation: " << candidate.elongation << " \n";
+                    std::cout << "Angle: " << candidate.angle << " \n";
+                }
 
             std::string name;
             

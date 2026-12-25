@@ -3,9 +3,14 @@
 #include <vector>
 
 struct Candidate{
-    int area;
+    int area{};
     cv::Rect boundingBox;
     cv::Point2d centroid;
+    cv::RotatedRect rotatedBox;
+    double majorAxis{};
+    double minorAxis{};
+    double elongation{};
+    double angle{};
 };
 
 class CandidateDetector{

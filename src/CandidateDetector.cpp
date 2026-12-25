@@ -1,5 +1,8 @@
 #include <opencv2/imgproc.hpp>
+#include <opencv2/geometry.hpp>
 #include "meteortrack/CandidateDetector.hpp"
+#include <algorithm>
+#include <cmath>
 
 CandidateDetector::CandidateDetector(int minArea):minArea(minArea){}
 
@@ -28,8 +31,29 @@ std::vector<Candidate> CandidateDetector::detect(const cv::Mat& mask) const{
         double centerY = centroids.at<double>(i, 1);
         cv::Point2d center(centerX, centerY);
         
+        cv::Mat componentMask = (labels==i);
+        std::vector<cv::Point> componentPos;
+        cv::findNonZero(componentMask, componentPos);
+        cv::RotatedRect rotatedBox = cv::minAreaRect(componentPos);
+        double majorAxis = std::max(rotatedBox.size.width, rotatedBox.size.height);
+        double minorAxis = std::min(rotatedBox.size.width, rotatedBox.size.height);
+        double elongation = majorAxis / std::max(minorAxis, 1.0);
+        double angle = rotatedBox.angle;
+
+        if (rotatedBox.size.height > rotatedBox.size.width)
+        {
+            angle += 90.0;
+        }
+
+        angle = std::fmod(angle, 180.0);
+
+        if (angle < 0.0)
+        {
+            angle += 180.0;
+        }
+
         auto rect = cv::Rect(x, y, width, height);
-        Candidate candidate{area, rect, center};
+        Candidate candidate{area, rect, center, rotatedBox, majorAxis, minorAxis, elongation, angle};
         candidates.push_back(candidate);
     }
     return candidates;
