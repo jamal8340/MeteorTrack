@@ -63,7 +63,7 @@ VideoExporter::exportClip(
 
     cv::VideoWriter writer;
 
-    int codec = cv::VideoWriter::fourcc('m', 'p', '4', 'v');
+    int codec = cv::VideoWriter::fourcc('a', 'v', 'c', '1');
 
     if (!writer.open(outputPath, codec, fps, frameSize, true)){
         return std::unexpected("Cannot open video writer");

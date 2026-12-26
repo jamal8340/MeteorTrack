@@ -238,10 +238,10 @@ int main()
     options.showBoundingBox = true;
     options.showCentroid = true;
     for (const auto& track : tracks){
-        if (track.id == 1){
+        if (track.id == 3){
             auto result = exporter.exportClip(
                 "data/meteor.mp4",
-                "output/meteor_1.mp4",
+                "output/meteor_3.mp4",
                 track,
                 options
             );
