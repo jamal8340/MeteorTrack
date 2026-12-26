@@ -11,6 +11,7 @@
 #include "meteortrack/MotionDetector.hpp"
 #include "meteortrack/CandidateDetector.hpp"
 #include <ranges>
+#include "meteortrack/MeteorTracker.hpp"
 
 const cv::Scalar colorBlack(0,0,0);
 const cv::Scalar colorWhite(255,255,255);
@@ -116,6 +117,7 @@ int main()
     cv::Mat frame;
     MotionDetector detector(25.0);
     CandidateDetector candidateDetector(20);
+    MeteorTracker tracker(60.0, 4);
 
     auto start = std::chrono::steady_clock::now();
     int savedFrames = 0;
@@ -131,6 +133,7 @@ int main()
             std::cout << "Frame " << reader.getFrameIndex()
           << " skipped: too many candidates.\n";
             rejectedFrames++;
+            tracker.update({}, reader.getFrameIndex());
             continue;
         }
         auto idx = std::to_string(reader.getFrameIndex());
@@ -140,6 +143,7 @@ int main()
                 return candidate.elongation >= 2.5;
             }
         );
+        tracker.update(candidates, reader.getFrameIndex());
 
         if (!filteredCandidates.empty() && savedFrames<10){
             std::cout << "frame: "<< idx << " candidates: " << std::ranges::distance(filteredCandidates) << '\n';
@@ -168,7 +172,8 @@ int main()
     }
 
 
-
+    tracker.finish();
+    const auto& tracks = tracker.getFinishedTracks();
 
     auto end = std::chrono::steady_clock::now();
     double elapsedTime = std::chrono::duration<double>(end - start).count();
@@ -192,5 +197,20 @@ int main()
     std::cout << "Rejected frames: " << rejectedFrames
             << " (" << rejectedPercentage << "%)\n";
     std::cout << "Processing speed: " <<processingSpeed <<"frames/s" << '\n';
+    std::cout << "Total tracks: " << tracks.size() << '\n';
 
+    for (const auto& track : tracks)
+    {
+        if (track.samples.empty()) continue;
+
+        const auto& first = track.samples.front();
+        const auto& last = track.samples.back();
+
+        std::cout << "Track ID: " << track.id << '\n';
+        std::cout << "Samples: " << track.samples.size() << '\n';
+        std::cout << "First frame: " << first.frameIndex << '\n';
+        std::cout << "Last frame: " << last.frameIndex << '\n';
+        std::cout << "Start position: " << first.candidate.centroid << '\n';
+        std::cout << "End position: " << last.candidate.centroid << '\n';
+    }
 }
