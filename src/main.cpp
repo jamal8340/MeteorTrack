@@ -130,7 +130,7 @@ int main()
     while (reader.read(frame)){
         
         cv::Mat mask = detector.process(frame);
-        auto candidates = candidateDetector.detect(mask);
+        auto candidates = candidateDetector.detect(mask, frame);
         if (candidates.size() > maxCandidatesPerFrame){
             std::cout << "Frame " << reader.getFrameIndex()
           << " skipped: too many candidates.\n";
@@ -159,6 +159,9 @@ int main()
                     std::cout << "Major axix: " << candidate.majorAxis << " px\n";
                     std::cout << "Elongation: " << candidate.elongation << " \n";
                     std::cout << "Angle: " << candidate.angle << " \n";
+                    std::cout << "Mean brightness: " << candidate.meanBrightness << '\n';
+                    std::cout << "Max brightness: " << candidate.maxBrightness << '\n';
+                    std::cout << "Total brightness: " << candidate.totalBrightness << '\n';
                 }
 
             std::string name;

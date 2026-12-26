@@ -11,6 +11,9 @@ struct Candidate{
     double minorAxis{};
     double elongation{};
     double angle{};
+    double meanBrightness{};
+    double maxBrightness{};
+    double totalBrightness{};
 };
 
 class CandidateDetector{
@@ -18,5 +21,8 @@ class CandidateDetector{
         int minArea;
     public:
         explicit CandidateDetector(int minArea = 20);
-        std::vector<Candidate> detect(const cv::Mat& mask) const;
+        std::vector<Candidate> detect(
+            const cv::Mat& mask,
+            const cv::Mat& frame
+        ) const;
 };

@@ -6,17 +6,19 @@
 
 CandidateDetector::CandidateDetector(int minArea):minArea(minArea){}
 
-std::vector<Candidate> CandidateDetector::detect(const cv::Mat& mask) const{
+std::vector<Candidate> CandidateDetector::detect(const cv::Mat& mask, const cv::Mat& frame) const{
     std::vector<Candidate> candidates;
 
     cv::Mat labels;
     cv::Mat stats;
     cv::Mat centroids;
+    cv::Mat gray;
+    cv::cvtColor(frame, gray, cv::COLOR_BGR2GRAY);
 
     int count = cv::connectedComponentsWithStats(
         mask,labels,stats,centroids,8,CV_32S
     );
-
+  
     for (int i=1;i<count;i++){
         auto area = stats.at<int>(i,4);
         if (area < minArea){
@@ -53,7 +55,13 @@ std::vector<Candidate> CandidateDetector::detect(const cv::Mat& mask) const{
         }
 
         auto rect = cv::Rect(x, y, width, height);
-        Candidate candidate{area, rect, center, rotatedBox, majorAxis, minorAxis, elongation, angle};
+        double meanBrightness = cv::mean(gray(rect), componentMask(rect))[0];
+        double maxBrightness;
+        cv::minMaxLoc(gray(rect), nullptr, &maxBrightness,
+              nullptr, nullptr, componentMask(rect));
+        double totalBrightness = meanBrightness * area;
+        Candidate candidate{area, rect, center, rotatedBox, majorAxis, minorAxis, elongation, angle, meanBrightness, maxBrightness, totalBrightness};
+        
         candidates.push_back(candidate);
     }
     return candidates;
