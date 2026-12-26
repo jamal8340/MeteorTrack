@@ -14,6 +14,9 @@
 #include "meteortrack/MeteorTracker.hpp"
 #include "meteortrack/MeteorAnalyzer.hpp"
 #include "meteortrack/VideoExporter.hpp"
+#include "meteortrack/CsvExporter.hpp"
+#include <algorithm>
+#include <vector>
 
 const cv::Scalar colorBlack(0,0,0);
 const cv::Scalar colorWhite(255,255,255);
@@ -205,7 +208,8 @@ int main()
     std::cout << "Total tracks: " << tracks.size() << '\n';
 
     MeteorAnalyzer analyzer;
-
+    CsvExporter csvExporter;
+    std::vector<MeteorMetrics> allMetrics;
     for (const auto& track : tracks){
         auto result = analyzer.analyze(track, reader.getFPS());
 
@@ -214,7 +218,7 @@ int main()
         }
 
         const auto& metrics = result.value();
-
+        
         std::cout << "Track ID: " << metrics.id << '\n';
         std::cout << "Samples: " << metrics.sampleCount << '\n';
         std::cout << "First frame: " << metrics.firstFrame << '\n';
@@ -233,10 +237,35 @@ int main()
         if (metrics.direction.has_value()){
             std::cout << "Direction: " << metrics.direction.value() << " deg\n";
         }
-
+        
         std::cout << '\n';
+        allMetrics.push_back(metrics);
+        std::string csvPath = "output/meteor_" 
+                    + std::to_string(track.id) + ".csv";
+        auto csvResult = csvExporter.exportSamples(
+            csvPath, track, reader.getFPS()
+        );
+                if (!csvResult){
+            std::cerr << csvResult.error() << '\n';
+        }
+        else{
+            std::cout << "CSV exported: " << csvPath << '\n';
+        }
     }
+    std::ranges::sort(allMetrics, {}, [](const MeteorMetrics& metric){
+        return EventOrder{metric.firstFrame, metric.id};
+    });
+    auto summaryResult = csvExporter.exportSummary(
+    "output/summary.csv", allMetrics
+    );
 
+    if (!summaryResult){
+        std::cerr << summaryResult.error() << '\n';
+    }
+    else{
+        std::cout << "Summary exported successfully\n";
+        std::cout << "Analyzed tracks: " << allMetrics.size() << '\n';
+    }
     VideoExporter exporter;
 
     ExportOptions options;
@@ -245,6 +274,7 @@ int main()
     options.showTrajectory = true;
     options.showBoundingBox = true;
     options.showCentroid = true;
+    
     for (const auto& track : tracks){
         if (track.id == 3){
             auto result = exporter.exportClip(
