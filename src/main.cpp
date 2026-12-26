@@ -13,6 +13,7 @@
 #include <ranges>
 #include "meteortrack/MeteorTracker.hpp"
 #include "meteortrack/MeteorAnalyzer.hpp"
+#include "meteortrack/VideoExporter.hpp"
 
 const cv::Scalar colorBlack(0,0,0);
 const cv::Scalar colorWhite(255,255,255);
@@ -226,5 +227,33 @@ int main()
         }
 
         std::cout << '\n';
+    }
+
+    VideoExporter exporter;
+
+    ExportOptions options;
+    options.secondsBefore = 1.0;
+    options.secondsAfter = 1.0;
+    options.showTrajectory = true;
+    options.showBoundingBox = true;
+    options.showCentroid = true;
+    for (const auto& track : tracks){
+        if (track.id == 1){
+            auto result = exporter.exportClip(
+                "data/meteor.mp4",
+                "output/meteor_1.mp4",
+                track,
+                options
+            );
+
+            if (!result){
+                std::cerr << result.error() << '\n';
+            }
+            else{
+                std::cout << "Video exported successfully\n";
+            }
+
+            break;
+        }
     }
 }
