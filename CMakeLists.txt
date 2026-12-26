@@ -24,6 +24,7 @@ add_executable(MeteorTrack
     src/MeteorAnalyzer.cpp
     src/MeteorTracker.cpp
     src/VideoExporter.cpp
+    src/CsvExporter.cpp
 )
 
 target_include_directories(MeteorTrack PRIVATE

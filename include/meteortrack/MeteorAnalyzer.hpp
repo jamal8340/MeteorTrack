@@ -5,6 +5,14 @@
 #include <string>
 #include <optional>
 #include "meteortrack/MeteorTracker.hpp"
+#include <compare>
+
+struct EventOrder{
+    std::size_t firstFrame{};
+    std::size_t id{};
+
+    auto operator<=>(const EventOrder&) const = default;
+};
 
 struct MeteorMetrics {
     std::size_t id{};
