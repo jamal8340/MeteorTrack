@@ -17,6 +17,11 @@ struct MeteorMetrics {
     double displacement{};
     double averageSpeed{};
     double maxSpeed{};
+    double averageBrightness{};
+    double minBrightness{};
+    double peakBrightness{};
+    double brightnessStdDev{};
+    double peakTotalBrightness{};
 
     std::optional<double> direction;
 };

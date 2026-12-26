@@ -224,6 +224,11 @@ int main()
         std::cout << "Displacement: " << metrics.displacement << " px\n";
         std::cout << "Average speed: " << metrics.averageSpeed << " px/s\n";
         std::cout << "Max speed: " << metrics.maxSpeed << " px/s\n";
+        std::cout << "Average brightness: " << metrics.averageBrightness << '\n';
+        std::cout << "Min brightness: " << metrics.minBrightness << '\n';
+        std::cout << "Peak brightness: " << metrics.peakBrightness << '\n';
+        std::cout << "Peak total brightness: " << metrics.peakTotalBrightness << '\n';
+        std::cout << "Brightness std dev: " << metrics.brightnessStdDev << '\n';
 
         if (metrics.direction.has_value()){
             std::cout << "Direction: " << metrics.direction.value() << " deg\n";

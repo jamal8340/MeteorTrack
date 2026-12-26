@@ -2,6 +2,8 @@
 #include <cmath>
 #include <algorithm>
 #include <numbers>
+#include <boost/accumulators/accumulators.hpp>
+#include <boost/accumulators/statistics.hpp>
 
 std::expected<MeteorMetrics, std::string>
 MeteorAnalyzer::analyze(
@@ -72,6 +74,25 @@ MeteorAnalyzer::analyze(
 
         metrics.direction = angle;
     }
+    using namespace boost::accumulators;
+
+    accumulator_set<double, stats<tag::mean, tag::min, tag::variance>> brightnessAcc;
+
+    accumulator_set<double, stats<tag::max>> peakAcc;
+
+    accumulator_set<double, stats<tag::max>> totalAcc;
+
+    for (const auto& sample : track.samples){
+    brightnessAcc(sample.candidate.meanBrightness);
+    peakAcc(sample.candidate.maxBrightness);
+    totalAcc(sample.candidate.totalBrightness);
+    }
+
+    metrics.averageBrightness = mean(brightnessAcc);
+    metrics.minBrightness = (min)(brightnessAcc);
+    metrics.peakBrightness = (max)(peakAcc);
+    metrics.peakTotalBrightness = (max)(totalAcc);
+    metrics.brightnessStdDev = std::sqrt(std::max(0.0, variance(brightnessAcc)));
 
     return metrics;
 }
