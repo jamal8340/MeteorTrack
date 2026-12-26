@@ -21,6 +21,7 @@ add_executable(MeteorTrack
     src/VideoReader.cpp
     src/MotionDetector.cpp
     src/CandidateDetector.cpp
+    src/MeteorAnalyzer.cpp
     src/MeteorTracker.cpp
 )
 

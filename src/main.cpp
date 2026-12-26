@@ -12,6 +12,7 @@
 #include "meteortrack/CandidateDetector.hpp"
 #include <ranges>
 #include "meteortrack/MeteorTracker.hpp"
+#include "meteortrack/MeteorAnalyzer.hpp"
 
 const cv::Scalar colorBlack(0,0,0);
 const cv::Scalar colorWhite(255,255,255);
@@ -199,18 +200,31 @@ int main()
     std::cout << "Processing speed: " <<processingSpeed <<"frames/s" << '\n';
     std::cout << "Total tracks: " << tracks.size() << '\n';
 
-    for (const auto& track : tracks)
-    {
-        if (track.samples.empty()) continue;
+    MeteorAnalyzer analyzer;
 
-        const auto& first = track.samples.front();
-        const auto& last = track.samples.back();
+    for (const auto& track : tracks){
+        auto result = analyzer.analyze(track, reader.getFPS());
 
-        std::cout << "Track ID: " << track.id << '\n';
-        std::cout << "Samples: " << track.samples.size() << '\n';
-        std::cout << "First frame: " << first.frameIndex << '\n';
-        std::cout << "Last frame: " << last.frameIndex << '\n';
-        std::cout << "Start position: " << first.candidate.centroid << '\n';
-        std::cout << "End position: " << last.candidate.centroid << '\n';
+        if (!result){
+            continue;
+        }
+
+        const auto& metrics = result.value();
+
+        std::cout << "Track ID: " << metrics.id << '\n';
+        std::cout << "Samples: " << metrics.sampleCount << '\n';
+        std::cout << "First frame: " << metrics.firstFrame << '\n';
+        std::cout << "Last frame: " << metrics.lastFrame << '\n';
+        std::cout << "Duration: " << metrics.duration << " s\n";
+        std::cout << "Path length: " << metrics.pathLength << " px\n";
+        std::cout << "Displacement: " << metrics.displacement << " px\n";
+        std::cout << "Average speed: " << metrics.averageSpeed << " px/s\n";
+        std::cout << "Max speed: " << metrics.maxSpeed << " px/s\n";
+
+        if (metrics.direction.has_value()){
+            std::cout << "Direction: " << metrics.direction.value() << " deg\n";
+        }
+
+        std::cout << '\n';
     }
 }
